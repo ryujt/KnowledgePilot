@@ -1,0 +1,48 @@
+name: knowledge-pilot
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.19.3
+    environment:
+      discovery.type: single-node
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports: ["127.0.0.1:9200:9200"]
+    volumes: ["search:/usr/share/opensearch/data"]
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: knowledge
+      POSTGRES_USER: knowledge
+      POSTGRES_PASSWORD: ${SEARCH_DB_PASSWORD:-knowledge-local}
+    ports: ["127.0.0.1:5442:5432"]
+    volumes: ["vectors:/var/lib/postgresql/data"]
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/${SEARCH_GRAPH_PASSWORD:-knowledge-local}
+    ports: ["127.0.0.1:7687:7687"]
+    volumes: ["graph:/data"]
+  embeddings:
+    image: ollama/ollama:0.12.3
+    ports: ["127.0.0.1:11435:11434"]
+    volumes: ["models:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  provision-model:
+    image: ollama/ollama:0.12.3
+    environment:
+      OLLAMA_HOST: http://embeddings:11434
+    depends_on:
+      embeddings:
+        condition: service_healthy
+    entrypoint: ["ollama", "pull"]
+    command: ["${SEARCH_EMBED_MODEL:-bge-m3}"]
+volumes:
+  search:
+  vectors:
+  graph:
+  models:
