@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>문서 관리 · KnowledgePilot</title>
+    <link rel="stylesheet" href="assets/screen.css" />
+    <script defer src="assets/screen.js"></script>
+  </head>
+  <body data-page="library">
+    <header>
+      <div class="bar">
+        <a class="brand" href="chat.html">KnowledgePilot</a>
+        <nav aria-label="워크스페이스 메뉴">
+          <a class="" href="chat.html">대화</a>
+          <a class="current" href="library.html">문서 관리</a>
+          <a class="" href="settings.html">설정</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <p>프로젝트 운영 · 문서별 활용과 이력</p>
+        <h1>문서 관리</h1>
+      </div>
+      <div class="actions">
+        <a class="pill" href="#overview">활용 현황</a>
+        <a class="pill" href="#unused">미사용</a>
+        <a class="pill" href="#archived">보관함</a>
+      </div>
+      <div id="stage" aria-live="polite">
+        <section data-scene id="overview">
+          <article>
+            <h2>인용이 많은 문서</h2>
+            <label>
+              관찰 기간
+              <select id="usage-window">
+                <option value="30">최근 30일</option>
+                <option value="90">최근 90일</option>
+              </select>
+            </label>
+            <p class="hint">12월 4일 09시 집계</p>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>문서</th>
+                    <th>인용한 답변 수</th>
+                    <th>마지막 열람</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>출장비 정산 지침</td>
+                    <td>18</td>
+                    <td>12월 4일</td>
+                  </tr>
+                  <tr>
+                    <td>휴가 신청 안내</td>
+                    <td>12</td>
+                    <td>12월 2일</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="actions">
+              <a class="action" href="#history">출장비 정산 지침 이력</a>
+              <a class="secondary" href="#unused">미사용 문서 보기</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="unused" hidden>
+          <article>
+            <h2>사용 기록이 없는 문서</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>구 출장 안내.md</strong>
+                <small>조회·인용 0회 · 관찰 기간 전체 검색 가능</small>
+              </div>
+            </div>
+            <p class="hint">관찰 기간을 채우지 못한 신규 문서는 별도로 취급합니다.</p>
+            <div class="actions">
+              <a class="secondary" href="#delete">삭제 검토</a>
+              <a class="quiet" href="#overview">활용 현황으로</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="history" hidden>
+          <article>
+            <h2>출장비 정산 지침</h2>
+            <p class="hint">문서 이력 · 변경 시각은 예시입니다.</p>
+            <div class="row">
+              <span>v4 · 12월 4일 · 이서윤</span>
+              <strong>최신 승인 · 색인 중</strong>
+            </div>
+            <div class="row">
+              <span>v3 · 12월 4일 · 김민지</span>
+              <strong>현재 공개 · 문구 수정</strong>
+            </div>
+            <div class="row">
+              <span>v2 · 11월 27일 · 이서윤</span>
+              <strong>보관 중 · 파일 교체</strong>
+            </div>
+            <div class="row">
+              <span>v1 · 8월 16일 · 김민지</span>
+              <strong>본문 만료 · 최초 등록</strong>
+            </div>
+            <div class="actions">
+              <a class="action" href="#restore">v2 복원 검토</a>
+              <a class="secondary" href="#delete-current">현재 문서 삭제</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="delete" hidden>
+          <article>
+            <h2>문서를 삭제할까요?</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>구 출장 안내.md</strong>
+                <small>현재 워크스페이스에서 삭제</small>
+              </div>
+            </div>
+            <p>
+              삭제하면 검색과 출처 열람이 즉시 중단됩니다. 관련 색인의 제거 진행과 원본 복원 가능 여부는
+              보관함에서 확인할 수 있습니다.
+            </p>
+            <div class="actions">
+              <a class="danger" href="#archived">삭제</a>
+              <a class="secondary" href="#overview">취소</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="delete-current" hidden>
+          <article>
+            <h2>문서를 삭제할까요?</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>출장비 정산 지침.md</strong>
+                <small>현재 워크스페이스에서 삭제</small>
+              </div>
+            </div>
+            <p>
+              삭제하면 검색과 출처 열람이 즉시 중단됩니다. 관련 색인의 제거 진행과 원본 복원 가능 여부는
+              보관함에서 확인할 수 있습니다.
+            </p>
+            <div class="actions">
+              <a class="danger" href="#archived">삭제</a>
+              <a class="secondary" href="#overview">취소</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="archived" hidden>
+          <article>
+            <h2>삭제·교체 보관함</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong><span data-archived-name>구 출장 안내.md</span></strong>
+                <small>삭제됨 · 검색 제외 · BM25·벡터 정리 완료 · 그래프 정리 중</small>
+              </div>
+            </div>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>출장비 정산 지침 v2</strong>
+                <small>교체됨 · 검색 제외 · 12월 27일까지 복원 가능</small>
+              </div>
+            </div>
+            <p class="hint">기본 정책 예시 · 기간 보관 30일 · 공간 부족 시 조기 회수 꺼짐</p>
+            <div class="actions">
+              <a class="action" href="#restore-document">삭제한 문서 복원 검토</a>
+              <a class="action" href="#restore">교체된 v2 복원 검토</a>
+              <a class="secondary" href="#overview">활용 현황으로</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="restore" hidden>
+          <article>
+            <h2>v2 내용을 새 버전으로 복원할까요?</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>출장비 정산 지침 v2</strong>
+                <small>복원 원본 보관 중</small>
+              </div>
+            </div>
+            <p>복원 작업과 원래 변경 이력이 함께 남습니다. 새 버전은 색인 준비 후 검색할 수 있습니다.</p>
+            <div class="actions">
+              <a class="action" href="chat.html#indexing">새 버전으로 복원</a>
+              <a class="secondary" href="#history">취소</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="expired" hidden>
+          <article>
+            <h2>보관한 원본의 복원 기한이 끝났습니다</h2>
+            <p>이력에는 작업 유형과 시각이 남습니다. 원본을 가지고 있다면 다시 첨부할 수 있습니다.</p>
+            <div class="actions"><a class="secondary" href="#history">이력 보기</a></div>
+          </article>
+        </section>
+        <section data-scene id="empty" hidden>
+          <article>
+            <h2>이 조건에 맞는 문서가 없습니다</h2>
+            <p>기간을 변경하거나 다른 분류를 확인하세요.</p>
+            <div class="actions"><a class="secondary" href="#overview">활용 현황으로</a></div>
+          </article>
+        </section>
+        <section data-scene id="restore-document" hidden>
+          <article>
+            <h2>삭제한 문서를 복원할까요?</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong><span data-archived-name>구 출장 안내.md</span></strong>
+                <small>삭제 보관 원본</small>
+              </div>
+            </div>
+            <p>새 버전에 복원 출처를 기록하고 검색 색인을 다시 만듭니다.</p>
+            <div class="actions">
+              <a class="action" href="chat.html#indexing">복원하고 색인 시작</a>
+              <a class="secondary" href="#archived">취소</a>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <label>
+        설계 장면 미리보기
+        <select id="preview">
+          <option value="overview">활용 현황</option>
+          <option value="unused">미사용 문서</option>
+          <option value="history">버전 이력</option>
+          <option value="delete">미사용 문서 삭제 확인</option>
+          <option value="delete-current">현재 문서 삭제 확인</option>
+          <option value="archived">보관함</option>
+          <option value="restore">복원 확인</option>
+          <option value="expired">복원 기한 종료</option>
+          <option value="empty">활용 내역 없음</option>
+          <option value="restore-document">삭제한 문서 복원</option>
+        </select>
+      </label>
+      <small>예시 데이터 · 로컬 미리보기</small>
+    </footer>
+  </body>
+</html>

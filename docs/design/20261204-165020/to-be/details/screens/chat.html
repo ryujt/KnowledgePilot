@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>워크스페이스 대화 · KnowledgePilot</title>
+    <link rel="stylesheet" href="assets/screen.css" />
+    <script defer src="assets/screen.js"></script>
+  </head>
+  <body data-page="chat">
+    <header>
+      <div class="bar">
+        <a class="brand" href="chat.html">KnowledgePilot</a>
+        <nav aria-label="워크스페이스 메뉴">
+          <a class="current" href="chat.html">대화</a>
+          <a class="" href="library.html">문서 관리</a>
+          <a class="" href="settings.html">설정</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <p>프로젝트 운영</p>
+        <h1>워크스페이스 대화</h1>
+      </div>
+      <div id="stage" aria-live="polite">
+        <section data-scene id="start">
+          <article>
+            <h2>어떤 문서를 찾아볼까요?</h2>
+            <p>업무 문서를 첨부하거나, 이 워크스페이스의 문서를 바탕으로 질문하세요.</p>
+            <div class="actions">
+              <a class="secondary" href="#answer">출장 정산 기한 알아보기</a>
+              <a class="secondary" href="#edit">문서 수정 예시 보기</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="received" hidden>
+          <article>
+            <h2>문서를 접수했습니다</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong><span data-file-name>출장비 정산 지침.md</span></strong>
+                <small>접수 U-1042 · 원본 저장 완료 · 유사 문서 확인 중</small>
+              </div>
+            </div>
+            <p class="hint">창을 닫아도 처리가 계속됩니다. 제안이 있으면 이 대화에서 확인할 수 있습니다.</p>
+          </article>
+        </section>
+        <section data-scene id="indexing" hidden>
+          <article>
+            <h2>문서를 검색용으로 준비하고 있습니다</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong><span data-file-name>출장비 정산 지침.md</span></strong>
+                <small>처리 중 · 청크 생성 및 검색 색인 저장</small>
+              </div>
+            </div>
+            <p>새 버전의 준비가 끝날 때까지 기존 문서는 이전에 공개한 버전으로 검색됩니다.</p>
+          </article>
+        </section>
+        <section data-scene id="ready" hidden>
+          <article>
+            <h2>이제 문서를 검색할 수 있습니다</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong><span data-file-name>출장비 정산 지침.md</span></strong>
+                <small>검색 가능</small>
+              </div>
+            </div>
+            <blockquote>문서 요약 · 출장비를 정산할 때 제출할 서류와 기한을 안내합니다.</blockquote>
+            <p>이 워크스페이스에서 질문하면 문서의 해당 구간을 출처로 확인할 수 있습니다.</p>
+            <div class="actions">
+              <a class="action" href="library.html">문서 관리 열기</a>
+              <a class="secondary" href="#answer">질문 예시 보기</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="failed" hidden>
+          <article>
+            <h2>문서 처리가 중단되었습니다</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong><span data-file-name>출장비 정산 지침.md</span></strong>
+                <small>벡터 색인 단계 · 일시적 오류</small>
+              </div>
+            </div>
+            <p>접수한 원본이 남아 있습니다. 같은 작업을 다시 시도할 수 있습니다.</p>
+            <div class="actions"><a class="action" href="#indexing">색인 다시 시도</a></div>
+          </article>
+        </section>
+        <section data-scene id="duplicate" hidden>
+          <article>
+            <h2>기존 문서의 새 버전인가요?</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>첨부한 문서</strong>
+                <small>출장비 정산 지침 · 12월 개정안</small>
+              </div>
+            </div>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>기존 문서</strong>
+                <small>출장비 정산 지침 · v3 · 경영지원</small>
+              </div>
+            </div>
+            <blockquote>
+              두 문서가 “출장 종료 후 … 이내에 영수증을 제출한다” 문장을 공유합니다. 기존 버전의 7일이 첨부
+              문서에서는 10일로 바뀌었습니다.
+            </blockquote>
+            <p>
+              교체하면 기존 문서 ID에 새 버전을 추가합니다. 두 문서를 함께 보관하려면 별도 문서로 등록하세요.
+            </p>
+            <div class="actions">
+              <a class="action" href="#indexing">기존 문서 교체</a>
+              <a class="secondary" href="#indexing">별도 문서로 등록</a>
+              <a class="quiet" href="#cancelled">접수 취소</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="cancelled" hidden>
+          <article>
+            <h2>요청을 취소했습니다</h2>
+            <p>기존 문서는 그대로 이용할 수 있습니다.</p>
+            <div class="actions"><a class="secondary" href="#start">대화 계속하기</a></div>
+          </article>
+        </section>
+        <section data-scene id="answer" hidden>
+          <div class="user">출장 정산 기한이 언제인가요?</div>
+          <article>
+            <h2>출장 종료 후 7일 이내입니다</h2>
+            <p>경영지원에 영수증과 정산서를 함께 제출하세요. 기준일은 출장 종료일입니다.</p>
+            <div class="actions">
+              <a class="secondary" href="#source">출처 1 · 출장비 정산 지침 v3, §2</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="source" hidden>
+          <article>
+            <h2>출장비 정산 지침</h2>
+            <p class="hint">출처 1 · v3 · §2 증빙 제출</p>
+            <blockquote>임직원은 출장 종료 후 7일 이내에 영수증과 정산서를 경영지원에 제출한다.</blockquote>
+            <div class="actions">
+              <a class="secondary" href="#answer">답변으로</a>
+              <a class="secondary" href="library.html#history">문서 이력</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="no-evidence" hidden>
+          <article>
+            <h2>확인할 수 있는 근거가 부족합니다</h2>
+            <p>정산 항목이나 문서 이름을 넣어 다시 질문하거나 관련 파일을 첨부하세요.</p>
+          </article>
+        </section>
+        <section data-scene id="unavailable" hidden>
+          <article>
+            <h2>이 출처를 열 수 없습니다</h2>
+            <p>현재 접근 가능한 문서로 다시 질문할 수 있습니다.</p>
+            <div class="actions"><a class="action" href="#start">새 질문</a></div>
+          </article>
+        </section>
+        <section data-scene id="edit" hidden>
+          <div class="user">출장비 정산 지침에서 영수증 제출 기한을 10일로 바꿔줘.</div>
+          <article>
+            <h2>변경할 내용을 확인하세요</h2>
+            <div class="file">
+              <span aria-hidden="true">▤</span>
+              <div>
+                <strong>출장비 정산 지침.md</strong>
+                <small>기준 v3 · §2 증빙 제출 · 수정 본문 형식 Markdown</small>
+              </div>
+            </div>
+            <div class="diff">
+              <p>
+                <small>변경 전</small>
+                <del>출장 종료 후 7일 이내</del>
+              </p>
+              <p>
+                <small>변경 후</small>
+                <ins>출장 종료 후 10일 이내</ins>
+              </p>
+            </div>
+            <div class="actions">
+              <a class="action" href="#indexing">새 버전으로 적용</a>
+              <a class="secondary" href="#cancelled">취소</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="clarify" hidden>
+          <article>
+            <h2>어느 문단을 수정할까요?</h2>
+            <p>기간을 언급한 §2 증빙 제출을 찾았습니다. 요청한 위치가 맞는지 확인하세요.</p>
+            <div class="actions">
+              <a class="action" href="#edit">§2 증빙 제출</a>
+              <a class="secondary" href="#cancelled">취소</a>
+            </div>
+          </article>
+        </section>
+        <section data-scene id="stale" hidden>
+          <article>
+            <h2>검토 중에 문서가 변경되었습니다</h2>
+            <p>이전 변경안은 만료되었습니다. 최신 버전을 불러와 변경할 부분을 다시 지정하세요.</p>
+            <div class="actions">
+              <a class="action" href="#clarify">대상 다시 선택</a>
+              <a class="secondary" href="#cancelled">취소</a>
+            </div>
+          </article>
+        </section>
+      </div>
+      <form class="composer" id="composer">
+        <label class="visually-hidden" for="input">질문, 수정 요청 또는 파일 설명</label>
+        <textarea id="input" placeholder="질문, 수정 요청 또는 파일 설명을 입력하세요"></textarea>
+        <div class="toolbar">
+          <label class="attachment">
+            ＋ 파일 첨부
+            <input type="file" id="upload" />
+          </label>
+          <span id="attachment-name"></span>
+          <button>전송</button>
+        </div>
+      </form>
+    </main>
+    <footer>
+      <label>
+        설계 장면 미리보기
+        <select id="preview">
+          <option value="start">새 대화</option>
+          <option value="received">파일 접수</option>
+          <option value="indexing">색인 중</option>
+          <option value="ready">검색 가능</option>
+          <option value="failed">처리 실패</option>
+          <option value="duplicate">유사 문서 선택</option>
+          <option value="cancelled">요청 취소</option>
+          <option value="answer">답변과 인용</option>
+          <option value="source">출처 문단</option>
+          <option value="no-evidence">근거 부족</option>
+          <option value="unavailable">출처 열람 불가</option>
+          <option value="edit">변경안 확인</option>
+          <option value="clarify">대상 확인</option>
+          <option value="stale">기준 버전 변경</option>
+        </select>
+      </label>
+      <small>예시 데이터 · 로컬 미리보기</small>
+    </footer>
+  </body>
+</html>
