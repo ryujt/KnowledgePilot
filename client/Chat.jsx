@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { api } from "./api";
 import { useAction, useLoad, Notice, FileRow, nav } from "./ui";
 import Operation from "./Operation";
@@ -33,11 +33,14 @@ function Source({ id }) {
     </article>
   );
 }
-export default function Chat({ section, id, session }) {
-  const storage = "kp.thread." + session.workspace.id + "." + session.user.id;
-  const [thread, setThread] = useState(
-    () => localStorage.getItem(storage) || "",
-  );
+export default function Chat({
+  section,
+  id,
+  thread,
+  select,
+  refreshHistory,
+  busyChanged,
+}) {
   const [content, setContent] = useState(""),
     [file, setFile] = useState(null),
     [stale, setStale] = useState("");
@@ -48,27 +51,26 @@ export default function Chat({ section, id, session }) {
     error: failure,
     reload,
   } = useLoad(async () => {
-    const { threads } = await api("/threads");
-    const selected = threads.some((t) => t.thread_id === thread)
-      ? thread
-      : threads[0]?.thread_id;
+    const selected = thread;
     const [conversation, uploads] = await Promise.all([
       selected ? api("/threads/" + selected) : { messages: [] },
       api("/uploads"),
     ]);
     return {
-      threads,
       selected,
       messages: conversation.messages,
       uploads: uploads.uploads.filter((u) => u.thread_id === selected),
     };
   }, [thread, section, id]);
-  const select = (t) => {
-    localStorage.setItem(storage, t);
-    setThread(t);
-    setStale("");
-    nav("chat");
-  };
+  const timeline = useRef(null);
+  useEffect(() => {
+    busyChanged(busy);
+    return () => busyChanged(false);
+  }, [busy, busyChanged]);
+  useEffect(() => {
+    if (!section && data?.messages.length)
+      timeline.current?.scrollTo(0, timeline.current.scrollHeight);
+  }, [section, data]);
   async function create() {
     return (await api("/threads", "POST", {})).thread.thread_id;
   }
@@ -83,6 +85,7 @@ export default function Chat({ section, id, session }) {
       operation = (await api("/uploads", "POST", form)).operation_id;
     } else await api("/threads/" + tid + "/messages", "POST", body);
     select(tid);
+    refreshHistory();
     setContent("");
     setFile(null);
     if (input.current) input.current.value = "";
@@ -113,212 +116,189 @@ export default function Chat({ section, id, session }) {
   };
   return (
     <>
-      {failure && <Notice error={failure} retry={reload} />}
-      {data?.threads.length > 0 && (
-        <div className="actions">
-          <select
-            aria-label="대화 선택"
-            disabled={busy}
-            value={data.selected}
-            onChange={(e) => select(e.target.value)}
-          >
-            {data.threads.map((t) => (
-              <option key={t.thread_id} value={t.thread_id}>
-                {t.title || "새 대화"}
-              </option>
-            ))}
-          </select>
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                select(await create());
-                reload();
-              })
-            }
-          >
-            새 대화
-          </button>
-        </div>
-      )}
-      {section === "source" ? (
-        <Source id={id} />
-      ) : section === "operation" ? (
-        <>
-          <Operation key={id} id={id} />
-          <a className="quiet" href="#chat">
-            대화로
-          </a>
-        </>
-      ) : !data ? (
-        <p>대화 불러오는 중…</p>
-      ) : (
-        <>
-          {!data.messages.length && !data.uploads.length && (
-            <article>
-              <h2>어떤 문서를 찾아볼까요?</h2>
-              <p>
-                업무 문서를 첨부하거나, 이 워크스페이스의 문서를 바탕으로
-                질문하세요.
-              </p>
-              <div className="actions">
-                <button
-                  className="secondary"
-                  onClick={() => sample("출장 정산 기한이 언제인가요?")}
-                >
-                  출장 정산 기한 알아보기
-                </button>
-                <button
-                  className="secondary"
-                  onClick={() =>
-                    sample(
-                      "출장비 정산 지침에서 영수증 제출 기한을 10일로 바꿔줘.",
-                    )
-                  }
-                >
-                  문서 수정 예시 보기
-                </button>
-              </div>
-            </article>
-          )}
-          {data.uploads.map((u) => (
-            <FileRow key={u.upload_id} title={u.filename}>
-              <a href={"#chat/operation/" + u.operation_id}>
-                접수 현황 보기 · {u.status}
-              </a>
-            </FileRow>
-          ))}
-          {data.messages.map((m, i) => {
-            const question = data.messages
-              .slice(0, i)
-              .reverse()
-              .find((x) => x.role === "user")?.content;
-            return m.role === "user" ? (
-              <div className="user prose" key={m.message_id}>
-                {m.content}
-              </div>
-            ) : (
-              <article key={m.message_id}>
-                <p className="prose">{m.content}</p>
-                {m.missing_routes?.length > 0 && (
-                  <small>
-                    일부 검색 경로를 사용할 수 없습니다 ·{" "}
-                    {m.missing_routes.join(", ")}
-                  </small>
-                )}
-                {m.citations?.map((c, k) => (
-                  <a
-                    key={c.citation_id}
-                    className="secondary"
-                    href={"#chat/source/" + c.citation_id}
-                  >
-                    출처 {k + 1} · {c.title} v{c.version}, {c.locator}
-                  </a>
-                ))}
-                {m.occurrences?.map((o) => (
+      <div className="timeline" ref={timeline}>
+        {failure && <Notice error={failure} retry={reload} />}
+        {section === "source" ? (
+          <Source id={id} />
+        ) : section === "operation" ? (
+          <>
+            <Operation key={id} id={id} />
+            <a className="quiet" href="#chat">
+              대화로
+            </a>
+          </>
+        ) : !data ? (
+          <p>대화 불러오는 중…</p>
+        ) : (
+          <>
+            {!data.messages.length && !data.uploads.length && (
+              <article className="welcome">
+                <span className="welcome-icon" aria-hidden="true">
+                  ✳
+                </span>
+                <h2>어떤 문서를 찾아볼까요?</h2>
+                <p>
+                  업무 문서를 첨부하거나, 이 워크스페이스의 문서를 바탕으로
+                  질문하세요.
+                </p>
+                <div className="actions">
                   <button
-                    key={o.start}
-                    disabled={busy}
+                    className="secondary"
+                    onClick={() => sample("출장 정산 기한이 언제인가요?")}
+                  >
+                    출장 정산 기한 알아보기
+                  </button>
+                  <button
                     className="secondary"
                     onClick={() =>
-                      run(() =>
-                        send({
-                          content: question,
-                          intent: "edit",
-                          document_id: o.document_id,
-                          selection: {
-                            start: o.start,
-                            end: o.end,
-                            base_version: o.base_version,
-                          },
-                        }),
+                      sample(
+                        "출장비 정산 지침에서 영수증 제출 기한을 10일로 바꿔줘.",
                       )
                     }
                   >
-                    {o.excerpt}
+                    문서 수정 예시 보기
                   </button>
-                ))}
-                {m.candidates?.map((c) => (
-                  <button
-                    key={c.document_id}
-                    disabled={busy}
-                    className="secondary"
-                    onClick={() =>
-                      run(() =>
-                        send({
-                          content: question,
-                          intent: "edit",
-                          document_id: c.document_id,
-                        }),
-                      )
-                    }
-                  >
-                    {c.title}
-                  </button>
-                ))}
-                {m.edit && (
-                  <>
-                    <h2>변경할 내용을 확인하세요</h2>
-                    <FileRow title={m.edit.title || "문서 변경안"}>
-                      기준 v{m.edit.base_version}
-                    </FileRow>
-                    <div className="diff">
-                      <p>
-                        <small>변경 전</small>
-                        <del>{m.edit.before}</del>
-                      </p>
-                      <p>
-                        <small>변경 후</small>
-                        <ins>{m.edit.after}</ins>
-                      </p>
-                    </div>
-                    {stale === m.edit.edit_id ? (
-                      <>
-                        <p>검토 중에 문서가 변경되었습니다</p>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            run(() =>
-                              send({
-                                content: question,
-                                intent: "edit",
-                                document_id: m.edit.document_id,
-                              }),
-                            )
-                          }
-                        >
-                          대상 다시 선택
-                        </button>
-                      </>
-                    ) : !["applied", "cancelled"].includes(m.edit.status) ? (
-                      <div className="actions">
-                        <button disabled={busy} onClick={() => edit(m, true)}>
-                          새 버전으로 적용
-                        </button>
-                        <button
-                          disabled={busy}
-                          className="secondary"
-                          onClick={() => edit(m, false)}
-                        >
-                          취소
-                        </button>
-                      </div>
-                    ) : (
-                      <p>
-                        {m.edit.status === "applied"
-                          ? "적용 완료"
-                          : "요청 취소"}
-                      </p>
-                    )}
-                  </>
-                )}
+                </div>
               </article>
-            );
-          })}
-        </>
-      )}
-      {error && <Notice error={error} />}
+            )}
+            {data.uploads.map((u) => (
+              <FileRow key={u.upload_id} title={u.filename}>
+                <a href={"#chat/operation/" + u.operation_id}>
+                  접수 현황 보기 · {u.status}
+                </a>
+              </FileRow>
+            ))}
+            {data.messages.map((m, i) => {
+              const question = data.messages
+                .slice(0, i)
+                .reverse()
+                .find((x) => x.role === "user")?.content;
+              return m.role === "user" ? (
+                <div className="user prose" key={m.message_id}>
+                  {m.content}
+                </div>
+              ) : (
+                <article key={m.message_id}>
+                  <p className="prose">{m.content}</p>
+                  {m.missing_routes?.length > 0 && (
+                    <small>
+                      일부 검색 경로를 사용할 수 없습니다 ·{" "}
+                      {m.missing_routes.join(", ")}
+                    </small>
+                  )}
+                  {m.citations?.map((c, k) => (
+                    <a
+                      key={c.citation_id}
+                      className="secondary"
+                      href={"#chat/source/" + c.citation_id}
+                    >
+                      출처 {k + 1} · {c.title} v{c.version}, {c.locator}
+                    </a>
+                  ))}
+                  {m.occurrences?.map((o) => (
+                    <button
+                      key={o.start}
+                      disabled={busy}
+                      className="secondary"
+                      onClick={() =>
+                        run(() =>
+                          send({
+                            content: question,
+                            intent: "edit",
+                            document_id: o.document_id,
+                            selection: {
+                              start: o.start,
+                              end: o.end,
+                              base_version: o.base_version,
+                            },
+                          }),
+                        )
+                      }
+                    >
+                      {o.excerpt}
+                    </button>
+                  ))}
+                  {m.candidates?.map((c) => (
+                    <button
+                      key={c.document_id}
+                      disabled={busy}
+                      className="secondary"
+                      onClick={() =>
+                        run(() =>
+                          send({
+                            content: question,
+                            intent: "edit",
+                            document_id: c.document_id,
+                          }),
+                        )
+                      }
+                    >
+                      {c.title}
+                    </button>
+                  ))}
+                  {m.edit && (
+                    <>
+                      <h2>변경할 내용을 확인하세요</h2>
+                      <FileRow title={m.edit.title || "문서 변경안"}>
+                        기준 v{m.edit.base_version}
+                      </FileRow>
+                      <div className="diff">
+                        <p>
+                          <small>변경 전</small>
+                          <del>{m.edit.before}</del>
+                        </p>
+                        <p>
+                          <small>변경 후</small>
+                          <ins>{m.edit.after}</ins>
+                        </p>
+                      </div>
+                      {stale === m.edit.edit_id ? (
+                        <>
+                          <p>검토 중에 문서가 변경되었습니다</p>
+                          <button
+                            disabled={busy}
+                            onClick={() =>
+                              run(() =>
+                                send({
+                                  content: question,
+                                  intent: "edit",
+                                  document_id: m.edit.document_id,
+                                }),
+                              )
+                            }
+                          >
+                            대상 다시 선택
+                          </button>
+                        </>
+                      ) : !["applied", "cancelled"].includes(m.edit.status) ? (
+                        <div className="actions">
+                          <button disabled={busy} onClick={() => edit(m, true)}>
+                            새 버전으로 적용
+                          </button>
+                          <button
+                            disabled={busy}
+                            className="secondary"
+                            onClick={() => edit(m, false)}
+                          >
+                            취소
+                          </button>
+                        </div>
+                      ) : (
+                        <p>
+                          {m.edit.status === "applied"
+                            ? "적용 완료"
+                            : "요청 취소"}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </>
+        )}
+        {error && <Notice error={error} />}
+      </div>
       <form
         className="composer"
         onSubmit={(e) => {

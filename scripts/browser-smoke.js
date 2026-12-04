@@ -184,6 +184,26 @@ try {
     ),
     0,
   );
+  const menu = button("메뉴 및 대화 기록");
+  await menu.click();
+  await button("새 대화").click();
+  await page
+    .getByRole("heading", { name: "어떤 문서를 찾아볼까요?" })
+    .waitFor();
+  await menu.click();
+  await page
+    .locator(".thread-list button")
+    .filter({ hasText: "영수증 제출 기한은 며칠인가요?" })
+    .click();
+  await page.reload();
+  await page
+    .locator(".timeline .user")
+    .filter({ hasText: "영수증 제출 기한은 며칠인가요?" })
+    .first()
+    .waitFor();
+  assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  const composer = await page.locator(".composer").boundingBox();
+  assert.ok(composer.y + composer.height <= 844);
   assert.deepEqual(errors, []);
   console.log(
     "Browser smoke passed: upload, publication, model answer, versioned citation, reloaded duplicate replacement, chat edit preview/cancel/apply, archive, historical restore, immutable downloads, settings.",

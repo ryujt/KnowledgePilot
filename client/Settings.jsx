@@ -75,7 +75,7 @@ const results = {
   saved: "보관 정책을 저장했습니다",
   "deleted-query": "질의 기록을 삭제했습니다",
 };
-export default function Settings({ section, session }) {
+export default function Settings({ section, session, refreshHistory }) {
   const { busy, run, error } = useAction();
   const denied = section === "retention" && session.user.role !== "admin";
   const {
@@ -98,6 +98,7 @@ export default function Settings({ section, session }) {
   const action = (path, method, body, target) =>
     run(async () => {
       await api(path, method, body);
+      if (method === "DELETE") refreshHistory();
       nav("settings/" + target);
     });
   return (

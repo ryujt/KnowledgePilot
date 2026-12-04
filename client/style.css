@@ -346,3 +346,200 @@ button:disabled {
 .prose {
   white-space: pre-wrap;
 }
+
+.shell {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: clamp(215px, 19vw, 310px) minmax(0, 1fr);
+  grid-template-rows: 54px minmax(0, 1fr);
+}
+.topbar {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 22px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 450;
+  letter-spacing: -0.05em;
+}
+.brand b {
+  background: #dfebe0;
+  color: #182e26;
+  padding: 0 5px;
+}
+.identity {
+  margin-left: auto;
+  color: #dae6df;
+  font-size: 0.82rem;
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 12px;
+  padding: 18px 12px;
+  background: #f3f6f2;
+  border-right: 1px solid #ccd6ce;
+}
+.rail-label {
+  margin: 12px 8px 0;
+  font-size: 0.8rem;
+  color: #4d6258;
+}
+.new-thread {
+  text-align: left;
+}
+.thread-list {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.thread-list button {
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: #284733;
+  text-align: left;
+  margin-bottom: 3px;
+}
+.thread-list button[aria-current],
+.thread-list button:hover {
+  background: #dfebe0;
+}
+.thread-list button span {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.thread-list small {
+  font-size: 0.73rem;
+  font-weight: 400;
+}
+.thread-list .hint {
+  padding: 0 8px;
+}
+.rail nav {
+  display: grid;
+  border-top: 1px solid #ccd6ce;
+  padding-top: 10px;
+}
+.rail nav a {
+  color: #284733;
+}
+.rail nav a[aria-current] {
+  background: #365146;
+  color: white;
+}
+.workspace {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 22px clamp(16px, 2.5vw, 46px);
+  overflow: auto;
+}
+.workspace .heading {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+}
+.heading h1 {
+  font-size: clamp(1.2rem, 2vw, 1.75rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-view {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  padding-bottom: 16px;
+}
+.chat-view .heading {
+  flex: none;
+  margin-bottom: 0;
+}
+.timeline {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 4px;
+  scrollbar-gutter: stable;
+}
+.timeline .welcome {
+  height: 100%;
+  min-height: 245px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: none;
+}
+.welcome h2 {
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  margin: 10px 0 0;
+}
+.welcome-icon {
+  font-size: 2.3rem;
+  color: #225c42;
+}
+.welcome .actions {
+  justify-content: center;
+}
+.chat-view .composer {
+  flex: none;
+  margin: 0;
+  border-radius: 9px;
+  background: #f3f6f2;
+}
+.composer textarea {
+  background: transparent;
+  max-height: 22vh;
+}
+.menu-toggle,
+.scrim {
+  display: none;
+}
+@media (max-width: 720px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 50px minmax(0, 1fr);
+  }
+  .topbar {
+    padding: 0 14px;
+  }
+  .menu-toggle {
+    display: block;
+    background: transparent;
+    color: white;
+    padding: 4px 8px;
+  }
+  .rail {
+    display: none;
+  }
+  .rail.open {
+    display: flex;
+    position: fixed;
+    inset: 50px auto 0 0;
+    width: min(82vw, 295px);
+    z-index: 4;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 50px 0 0;
+    background: #182e2655;
+    border-radius: 0;
+    z-index: 3;
+  }
+  .workspace {
+    padding: 14px;
+  }
+}
