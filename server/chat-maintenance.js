@@ -58,7 +58,12 @@ export function maintain(w) {
 }
 function refreshProfile(w, p) {
   const questions = owned(w, "chat-message", { id: p.owner }).filter(
-    (m) => m.role === "user" && m.created_at > p.boundary,
+    (m) =>
+      m.role === "user" &&
+      (m.personalization_version === undefined
+        ? m.created_at > p.boundary
+        : m.personalization_version !== null &&
+          m.personalization_version >= (p.minimum_query_version || 1)),
   );
   const latest = questions[0]?.message_id || null;
   if (latest === p.checkpoint && p.last_updated_at) return;

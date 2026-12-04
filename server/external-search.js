@@ -54,7 +54,12 @@ async function embed(input, embeddingModel) {
   if (
     result.embeddings?.length !== input.length ||
     result.embeddings.some(
-      (v) => !Array.isArray(v) || !v.length || !v.every(Number.isFinite),
+      (v) =>
+        !Array.isArray(v) ||
+        !v.length ||
+        v.length !== result.embeddings[0]?.length ||
+        !v.every(Number.isFinite) ||
+        !v.some((n) => n !== 0),
     )
   )
     throw Error("Invalid embedding response");
@@ -158,11 +163,13 @@ async function identities(scope, expectedCount) {
   const [lex, vec, graph] = await Promise.all([
     os("/" + index + "/_count", "POST", { query: { term: { scope } } }),
     (await pg()).query(
-      "SELECT count(*)::int AS n FROM kp_vectors WHERE scope=$1",
+      "SELECT count(*)::int AS n, count(DISTINCT (model,vector_dims(embedding)))::int AS shapes FROM kp_vectors WHERE scope=$1",
       [scope],
     ),
     cypher("MATCH (c:KPChunk {scope:$scope}) RETURN count(c) AS n", { scope }),
   ]);
+  if (expectedCount && vec.rows[0].shapes !== 1)
+    throw Error("Inconsistent embedding dimensions in generation");
   if (
     [lex.count, vec.rows[0].n, graph.records[0].get("n").toNumber()].some(
       (n) => n !== expectedCount,
@@ -336,12 +343,14 @@ async function lexicalSearch(scopes, query, size) {
 async function vectorSearch(scopes, query, size) {
   const db = await pg();
   const models = await db.query(
-    "SELECT DISTINCT model FROM kp_vectors WHERE scope=ANY($1)",
+    "SELECT DISTINCT model,vector_dims(embedding) AS dimensions FROM kp_vectors WHERE scope=ANY($1)",
     [scopes],
   );
   const groups = await Promise.all(
-    models.rows.map(async ({ model: name }) => {
+    models.rows.map(async ({ model: name, dimensions }) => {
       const [vector] = await embed([query], name);
+      if (vector.length !== dimensions)
+        throw Error("Query embedding dimensions changed");
       const { rows } = await db.query(
         `SELECT scope,chunk,embedding::vector(${vector.length}) <=> $3::vector AS distance
       FROM kp_vectors WHERE scope=ANY($1) AND model=$2 AND vector_dims(embedding)=${vector.length} ORDER BY distance LIMIT $4`,

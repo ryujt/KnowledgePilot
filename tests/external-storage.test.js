@@ -28,7 +28,7 @@ test(
       CATALOG_BACKEND: "postgres",
       OBJECT_STORE_DIR: root,
     };
-    function session(body) {
+    function session(body, expectedExit = 0) {
       const source = `import {openCatalog} from './server/storage/catalog.js';
       import assert from 'node:assert/strict';
       const db=openCatalog(process.env.OBJECT_STORE_DIR);
@@ -45,7 +45,7 @@ test(
         child.stderr.on("data", (chunk) => (stderr += chunk));
         child.on("error", reject);
         child.on("exit", (code) =>
-          code === 0 ? resolve() : reject(new Error(stderr)),
+          code === expectedExit ? resolve() : reject(new Error(stderr)),
         );
       });
     }
@@ -82,6 +82,21 @@ test(
       write.run('w','op','job',JSON.stringify({status:'running',lease:123}));
       assert.ok(db.prepare("SELECT w,value FROM records WHERE k='op' AND json_extract(value,'$.lease')<? ORDER BY rowid LIMIT 1").get(124));
     `);
+      assert.equal((await readdir(root)).length, 2);
+      // Terminate the client with a source deletion and a new body still pending.
+      await session(
+        `
+        db.exec('BEGIN IMMEDIATE');
+        write.run('w','version','1',JSON.stringify({text:'uncommitted crash body'}));
+        db.prepare('DELETE FROM blobs WHERE w=? AND id=?').run('w','source');
+        process.exit(73);
+      `,
+        73,
+      );
+      await session(`
+        assert.equal(JSON.parse(read.get('w','version','1').value).text,'durable 한국어');
+        assert.equal(Buffer.from(db.prepare('SELECT bytes FROM blobs WHERE w=? AND id=?').get('w','source').bytes).toString(),'original');
+      `);
       assert.equal((await readdir(root)).length, 2);
     } finally {
       await admin.query("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)");

@@ -1,7 +1,7 @@
 // Run against an isolated workspace with the model configured in .env.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
@@ -52,16 +52,43 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(address);
-  await page.locator("input[type=file]").setInputFiles({
-    name: "경비지침.md",
-    mimeType: "text/markdown",
-    buffer: Buffer.from(
-      "# 경비 지침\n\n영수증 제출 기한은 출장 종료 후 7일입니다.",
-    ),
-  });
+  const filename = "경비지침.md";
+  const first = "# 경비 지침\n\n영수증 제출 기한은 출장 종료 후 7일입니다.\n";
+  const second = first.replace("7일", "14일");
   const send = page.locator("form button");
-  await send.click();
-  await page.getByText("이제 문서를 검색할 수 있습니다").first().waitFor();
+  const link = (name) => page.getByRole("link", { name, exact: true });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const published = page.getByRole("heading", {
+    name: "이제 문서를 검색할 수 있습니다",
+  });
+  async function upload(source) {
+    await page.locator("input[type=file]").setInputFiles({
+      name: filename,
+      mimeType: "text/markdown",
+      buffer: Buffer.from(source),
+    });
+    await send.click();
+  }
+  async function downloads(version, source, body = source.trim()) {
+    const row = page
+      .locator(".row")
+      .filter({ hasText: new RegExp("^v" + version + " ·") });
+    for (const [label, expected] of [
+      ["원본 다운로드", source],
+      ["정규 본문 다운로드", body],
+    ]) {
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        row.getByRole("link", { name: label }).click(),
+      ]);
+      assert.deepEqual(
+        await readFile(await download.path()),
+        Buffer.from(expected),
+      );
+    }
+  }
+  await upload(first);
+  await published.waitFor();
   await page.locator("#question").fill("영수증 제출 기한은 며칠인가요?");
   await send.click();
   await page.getByRole("link", { name: /출처 1/ }).click();
@@ -69,6 +96,82 @@ try {
     .locator("blockquote")
     .filter({ hasText: "출장 종료 후 7일" })
     .waitFor();
+  await link("대화").click();
+  await upload(second);
+  await page
+    .getByRole("heading", { name: "기존 문서의 새 버전인가요?" })
+    .waitFor();
+  const pendingUrl = page.url();
+  await page.reload();
+  await page
+    .getByRole("heading", { name: "기존 문서의 새 버전인가요?" })
+    .waitFor();
+  assert.equal(page.url(), pendingUrl);
+  const comparison = page.locator(".diff");
+  await comparison.getByText(/기존 문서.*7일입니다/).waitFor();
+  await comparison.getByText(/첨부한 문서.*14일입니다/).waitFor();
+  await button("기존 문서 교체").click();
+  await published.waitFor();
+  await link("문서 관리 열기").click();
+  await link(filename).click();
+  await downloads(1, first);
+  await downloads(2, second);
+  await link("현재 문서 삭제").click();
+  await button("문서 삭제").click();
+  await link("문서 이력").click();
+  await page.getByText("문서 삭제", { exact: true }).waitFor();
+  assert.equal(await link("원본 다운로드").count(), 0);
+  await page
+    .locator(".row")
+    .filter({ hasText: /^v1 ·/ })
+    .getByRole("link", { name: "복원 검토" })
+    .click();
+  await button("새 버전으로 복원").click();
+  await published.waitFor();
+  await link("문서 관리 열기").click();
+  await link(filename).click();
+  await page
+    .locator(".row")
+    .filter({ hasText: /^v3 ·/ })
+    .getByText(/복원.*현재 공개/)
+    .waitFor();
+  await downloads(1, first);
+  await downloads(2, second);
+  await downloads(3, first);
+  const before = "영수증 제출 기한은 출장 종료 후 7일입니다.";
+  const after = "영수증 제출 기한은 출장 종료 후 21일입니다.";
+  const revised = first.trim().replace(before, after);
+  async function previewEdit() {
+    await page
+      .locator("#question")
+      .fill(
+        `edit ${filename}: Replace "${before}" with "${after}". Return the exact replacement sentence.`,
+      );
+    await send.click();
+    const preview = page
+      .locator("article")
+      .filter({ has: button("새 버전으로 적용") });
+    await preview.getByText("기준 v3", { exact: true }).waitFor();
+    assert.equal(await preview.locator("del").textContent(), first.trim());
+    assert.equal(await preview.locator("ins").textContent(), revised);
+    return preview;
+  }
+  await link("대화").click();
+  const cancelled = await previewEdit();
+  await cancelled.getByRole("button", { name: "취소", exact: true }).click();
+  await page.getByText("요청 취소", { exact: true }).waitFor();
+  const accepted = await previewEdit();
+  await accepted.getByRole("button", { name: "새 버전으로 적용" }).click();
+  await published.waitFor();
+  await link("문서 관리 열기").click();
+  await link(filename).click();
+  await page
+    .locator(".row")
+    .filter({ hasText: /^v4 ·/ })
+    .getByText(/문구 수정.*현재 공개/)
+    .waitFor();
+  await downloads(3, first);
+  await downloads(4, first, revised);
   await page.getByRole("link", { name: "설정", exact: true }).click();
   await page
     .getByText(process.env.OLLAMA_MODEL, { exact: false })
@@ -83,7 +186,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Browser smoke passed: upload, publication, model answer, versioned citation, settings.",
+    "Browser smoke passed: upload, publication, model answer, versioned citation, reloaded duplicate replacement, chat edit preview/cancel/apply, archive, historical restore, immutable downloads, settings.",
   );
 } finally {
   await browser?.close();

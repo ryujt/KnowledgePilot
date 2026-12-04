@@ -297,6 +297,9 @@ function claim() {
       .get(Date.now(), Date.now());
     if (!row) return;
     const op = JSON.parse(row.value);
+    delete op.error;
+    delete op.next_at;
+    delete op.retryable;
     Object.assign(op, { lease: Date.now() + 120000, fence: uuid() });
     operation(row.w, op, "running", op.kind);
     return { w: row.w, op };

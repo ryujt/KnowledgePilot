@@ -1,3 +1,4 @@
+import { canonicalJSON } from "./request-identity.js";
 import express from "express";
 import multer from "multer";
 import { basename } from "node:path";
@@ -48,13 +49,12 @@ function write(handler) {
     const response = transaction(() => {
       const key = req.get("Idempotency-Key");
       if (!key) fail(400, "Idempotency-Key required");
-      const fingerprint = hash(
-        JSON.stringify([
-          body,
-          req.file?.originalname,
-          req.file && hash(req.file.buffer),
-        ]),
-      );
+      const payload = [
+        body,
+        req.file?.originalname,
+        req.file && hash(req.file.buffer),
+      ];
+      const fingerprint = hash(canonicalJSON(payload));
       const id = JSON.stringify([user.id, req.method, req.path, key]);
       const prior = key && get(w, "request", id);
       if (prior) {
@@ -62,13 +62,17 @@ function write(handler) {
         if (prior.data?.upload_id) own(w, user, "upload", prior.data.upload_id);
         if (prior.data?.operation_id)
           own(w, user, "op", prior.data.operation_id);
-        if (prior.fingerprint !== fingerprint)
+        if (
+          prior.fingerprint !== fingerprint &&
+          (prior.fingerprintVersion === 2 ||
+            prior.fingerprint !== hash(JSON.stringify(payload)))
+        )
           fail(409, "Idempotency key already used for another request");
         if (user.role !== "admin" && prior.data?.acl) delete prior.data.acl;
         return prior;
       }
       const [status, data] = handler(w, user, body, req);
-      const result = { status, data, fingerprint };
+      const result = { status, data, fingerprint, fingerprintVersion: 2 };
       if (key) put(w, "request", id, result);
       return result;
     });

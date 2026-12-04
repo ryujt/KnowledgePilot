@@ -20,6 +20,16 @@ export async function complete(
   workspaces.set(workspace, total + 1);
   try {
     return await infer(question, sources, edit, preferences);
+  } catch (error) {
+    if (error.name === "TimeoutError")
+      throw Object.assign(new Error("모델 응답 시간이 초과되었습니다."), {
+        status: 504,
+      });
+    if (error instanceof TypeError)
+      throw Object.assign(new Error("모델 연결에 실패했습니다."), {
+        status: 502,
+      });
+    throw error;
   } finally {
     for (const [map, key] of [
       [users, actor],
@@ -76,8 +86,8 @@ async function infer(question, sources, edit, preferences) {
     throw Object.assign(new Error("모델 호출 실패 (" + response.status + ")"), {
       status: 502,
     });
-  const payload = await response.json();
   try {
+    const payload = await response.json();
     const out = JSON.parse(payload.choices[0].message.content);
     if (edit && typeof out.text === "string" && out.text.trim()) return out;
     if (

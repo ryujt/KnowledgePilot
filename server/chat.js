@@ -1,3 +1,4 @@
+import { canonicalJSON } from "./request-identity.js";
 import express from "express";
 import {
   all,
@@ -68,10 +69,15 @@ function change(path, method, prepare, render = (x) => x) {
     const key = req.get("Idempotency-Key");
     if (!key) fail(400, "Idempotency-Key required");
     const action = JSON.stringify([w, user.id, method, req.path, key]);
-    const fingerprint = hash(JSON.stringify(body));
+    const fingerprint = hash(canonicalJSON(body));
     const replay = () => {
       const old = key && get(w, "chat-command", action);
-      if (old && old.fingerprint !== fingerprint)
+      if (
+        old &&
+        old.fingerprint !== fingerprint &&
+        (old.fingerprintVersion === 2 ||
+          old.fingerprint !== hash(JSON.stringify(body)))
+      )
         fail(409, "요청 키의 내용이 변경되었습니다.");
       return old;
     };
@@ -87,7 +93,11 @@ function change(path, method, prepare, render = (x) => x) {
           return transaction(() => {
             const existing = replay();
             if (existing) return existing;
-            const result = { fingerprint, value: commit() };
+            const result = {
+              fingerprint,
+              fingerprintVersion: 2,
+              value: commit(),
+            };
             if (key) put(w, "chat-command", action, result);
             return result;
           });
@@ -391,7 +401,7 @@ change(
     return () => {
       try {
         validate(w, user, deps);
-        if (p.enabled && profile(w, user).version !== p.version)
+        if (profile(w, user).version !== p.version)
           fail(409, "개인화 설정이 변경되었습니다. 다시 질문해 주세요.");
       } catch (e) {
         e.chat_operation_id = op;
@@ -406,6 +416,7 @@ change(
         ...base,
         message_id: userId,
         role: "user",
+        personalization_version: p.enabled ? p.version : null,
         content: question,
       });
       for (const c of citations)
@@ -513,12 +524,14 @@ change(
     if (typeof b.enabled !== "boolean" && b.reset !== true)
       fail(422, "설정을 확인해 주세요.");
     const p = profile(w, u);
+    const enabling = !p.enabled && b.enabled === true;
     p.enabled = b.enabled ?? p.enabled;
-    if (b.reset || !p.enabled)
+    if (b.reset || !p.enabled || enabling)
       Object.assign(p, {
         topics: [],
         summary: "",
         boundary: now(),
+        minimum_query_version: p.version + 1,
         checkpoint: null,
         last_updated_at: null,
       });
@@ -541,17 +554,25 @@ router.get("/events", (req, res) => {
   });
   res.flushHeaders();
   // Limit replay per subscriber even when the operations audit is retained longer.
+  const latest = Number(
+    db
+      .prepare("SELECT MAX(seq) AS seq FROM events WHERE w=? AND user=?")
+      .get(w, u.id).seq || 0,
+  );
   const edge = db
     .prepare(
-      "SELECT seq FROM events WHERE w=? AND user=? ORDER BY seq DESC LIMIT 1 OFFSET 999",
+      "SELECT seq FROM events WHERE w=? AND user=? ORDER BY seq DESC LIMIT 1 OFFSET 1000",
     )
     .get(w, u.id);
-  if (edge && seq < Number(edge.seq) - 1) {
-    seq = Number(edge.seq) - 1;
+  if (seq > latest || (edge && seq < Number(edge.seq))) {
+    const reason = seq > latest ? "cursor_ahead" : "cursor_expired";
+    seq = seq > latest ? latest : Number(edge.seq);
     res.write(
       "id: " +
         seq +
-        '\nevent: reset\ndata: {"reason":"cursor_expired","refresh":"/operations"}\n\n',
+        "\nevent: reset\ndata: " +
+        JSON.stringify({ reason, refresh: "/operations" }) +
+        "\n\n",
     );
   }
   let heartbeat = 0;

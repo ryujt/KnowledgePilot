@@ -136,9 +136,28 @@ test(
     assert.equal((await documents(reader)).length, 1);
     const { thread } = (await reader("/threads", "POST", {})).data;
     const threadPath = "/threads/" + thread.thread_id;
-    const response = await reader(threadPath + "/messages", "POST", {
-      content: "What is the receipt deadline?",
-    });
+    const messageKey = randomUUID();
+    const question = "What is the receipt deadline?";
+    const response = await reader(
+      threadPath + "/messages",
+      "POST",
+      {
+        content: question,
+        intent: "question",
+      },
+      messageKey,
+    );
+    const replayMessage = await reader(
+      threadPath + "/messages",
+      "POST",
+      { intent: "question", content: question },
+      messageKey,
+    );
+    assert.equal(replayMessage.status, 200);
+    assert.equal(
+      replayMessage.data.message.message_id,
+      response.data.message.message_id,
+    );
     assert.equal(response.status, 200, JSON.stringify(response));
     assert.equal(response.data.message.content, "Seven days.");
     assert.equal(calls, 1);
@@ -146,12 +165,25 @@ test(
       "/citations/" + response.data.message.citations[0].citation_id;
     assert.equal((await reader(citationPath)).status, 200);
     assert.equal((await admin(threadPath)).status, 404);
+    const aclKey = randomUUID();
     const permission = await admin(
       "/documents/" + doc.document_id + "/acl",
       "PATCH",
-      { acl: {}, expected_acl_version: 0 },
+      { acl: { alice: "reader", bob: "editor" }, expected_acl_version: 0 },
+      aclKey,
     );
     assert.equal(permission.status, 200);
+    assert.equal(
+      (
+        await admin(
+          "/documents/" + doc.document_id + "/acl",
+          "PATCH",
+          { expected_acl_version: 0, acl: { bob: "editor", alice: "reader" } },
+          aclKey,
+        )
+      ).status,
+      200,
+    );
     assert.equal((await documents(reader)).length, 0);
     assert.equal(
       (await reader("/documents/" + doc.document_id + "/versions")).status,

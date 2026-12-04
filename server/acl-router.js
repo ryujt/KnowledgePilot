@@ -1,3 +1,4 @@
+import { canonicalJSON } from "./request-identity.js";
 import { Router } from "express";
 import { document, get, put, transaction, fail } from "./catalog-store.js";
 
@@ -22,10 +23,10 @@ router.patch("/documents/:id/acl", (req, res) => {
     d = req.params.id;
   const result = transaction(() => {
     const ref = JSON.stringify([req.user.id, d, key]);
-    const signature = JSON.stringify([acl, expected_acl_version]);
+    const signature = canonicalJSON([acl, expected_acl_version]);
     const previous = get(w, "acl-request", ref);
     if (previous) {
-      if (previous.signature !== signature)
+      if (canonicalJSON(JSON.parse(previous.signature)) !== signature)
         fail(409, "요청 내용이 달라졌습니다.");
       return previous.result;
     }
