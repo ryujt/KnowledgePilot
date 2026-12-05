@@ -1,7 +1,39 @@
 name: knowledge-pilot
 services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      BIND_HOST: 0.0.0.0
+      CATALOG_BACKEND: postgres
+      CATALOG_DATABASE_URL: postgres://knowledge@postgres:5432/knowledge
+      SEARCH_DATABASE_URL: postgres://knowledge@postgres:5432/knowledge
+      PGPASSWORD: ${SEARCH_DB_PASSWORD:-knowledge-local}
+      SEARCH_MODE: external
+      OPENSEARCH_URL: http://opensearch:9200
+      NEO4J_URI: bolt://neo4j:7687
+      SEARCH_GRAPH_PASSWORD: ${SEARCH_GRAPH_PASSWORD:-knowledge-local}
+      SEARCH_EMBED_URL: http://embeddings:11434
+      SEARCH_EMBED_MODEL: ${SEARCH_EMBED_MODEL:-bge-m3}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-https://ollama.com/v1}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-glm-5.3-flash:cloud}
+      KP_ACCOUNTS: ${KP_ACCOUNTS:-}
+    ports: ["127.0.0.1:${PORT:-4317}:4317"]
+    volumes: ["app-data:/app/data"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      opensearch:
+        condition: service_started
+      neo4j:
+        condition: service_started
+      provision-model:
+        condition: service_completed_successfully
   opensearch:
     image: opensearchproject/opensearch:2.19.3
+    restart: unless-stopped
     environment:
       discovery.type: single-node
       DISABLE_INSTALL_DEMO_CONFIG: "true"
@@ -11,20 +43,28 @@ services:
     volumes: ["search:/usr/share/opensearch/data"]
   postgres:
     image: pgvector/pgvector:pg16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: knowledge
       POSTGRES_USER: knowledge
       POSTGRES_PASSWORD: ${SEARCH_DB_PASSWORD:-knowledge-local}
     ports: ["127.0.0.1:5442:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "knowledge", "-d", "knowledge"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     volumes: ["vectors:/var/lib/postgresql/data"]
   neo4j:
     image: neo4j:5.26-community
+    restart: unless-stopped
     environment:
       NEO4J_AUTH: neo4j/${SEARCH_GRAPH_PASSWORD:-knowledge-local}
     ports: ["127.0.0.1:7687:7687"]
     volumes: ["graph:/data"]
   embeddings:
     image: ollama/ollama:0.12.3
+    restart: unless-stopped
     ports: ["127.0.0.1:11435:11434"]
     volumes: ["models:/root/.ollama"]
     healthcheck:
@@ -42,6 +82,7 @@ services:
     entrypoint: ["ollama", "pull"]
     command: ["${SEARCH_EMBED_MODEL:-bge-m3}"]
 volumes:
+  app-data:
   search:
   vectors:
   graph:

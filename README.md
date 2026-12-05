@@ -3,7 +3,21 @@
 
 [채팅형 KMS TO-BE 설계](docs/design/20261204-165020/to-be/system-design-to-be.md) · [설계 검증 이력](tests/test-history/README.md)
 
+[프론트엔드 프로토타입 실행 및 체험 안내](prototypes/knowledge-workspace/README.md)
+
 ## 실행
+
+### Docker로 전체 실행
+
+`.env.example`을 `.env`로 복사하고 `OLLAMA_API_KEY`를 입력한 뒤 실행합니다.
+
+```sh
+docker compose up -d --build
+```
+
+처음 실행할 때는 임베딩 모델 다운로드가 끝나면 앱이 시작됩니다. [KnowledgePilot 열기](http://127.0.0.1:4317)에서 접속할 수 있습니다. API와 Worker는 `app` 컨테이너에서 실행되며, 문서와 검색 데이터는 Docker 볼륨에 저장됩니다. 로그는 `docker compose logs -f app`, 종료는 `docker compose down`을 사용합니다.
+
+### Node.js로 직접 실행
 
 Node.js 22.19 이상에서 실행합니다.
 
@@ -29,7 +43,7 @@ npm start
 기본 실행은 로컬 SQLite와 내장 검색을 사용합니다. 내장 검색은 키워드, 어휘·문자 단위 유사도, 개체 동시출현을 결합합니다. 설계의 외부 검색 구성을 사용하려면 Docker Compose 서비스를 실행합니다.
 
 ```sh
-docker compose up -d
+docker compose up -d postgres opensearch neo4j provision-model
 docker compose logs -f provision-model
 ```
 

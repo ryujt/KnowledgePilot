@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!client/
+!client/**
+client/dist/
+!server/
+!server/**

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>지식 대화 · KnowledgePilot</title>
+    <link rel="stylesheet" href="workspace.css" />
+    <script src="data.js" defer></script>
+    <script src="atlas.js" defer></script>
+    <script src="workspace.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">본문으로 이동</a>
+    <aside id="sidebar" aria-label="워크스페이스 탐색"></aside>
+    <button id="shade" aria-label="메뉴 닫기" hidden></button>
+    <div class="workspace">
+      <header id="topbar"></header>
+      <main id="content" tabindex="-1"></main>
+    </div>
+    <dialog id="detail" aria-labelledby="dialog-title"></dialog>
+    <div id="feedback" role="status"></div>
+  </body>
+</html>

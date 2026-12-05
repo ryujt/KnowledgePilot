@@ -27,8 +27,9 @@ app.use((error, _req, res, next) => {
     });
 });
 const port = Number(process.env.PORT || 4317);
-const server = app.listen(port, "127.0.0.1", () => {
+const host = process.env.BIND_HOST || "127.0.0.1";
+const server = app.listen(port, host, () => {
   console.log(
-    "KnowledgePilot listening on http://127.0.0.1:" + server.address().port,
+    "KnowledgePilot listening on http://" + host + ":" + server.address().port,
   );
 });
